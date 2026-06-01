@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="pt-BR" id="html-root">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DimPro — Gestão de Dimensões</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0f0f0f;--bg2:#161616;--bg3:#1e1e1e;--bg4:#252525;--bg5:#2e2e2e;
+  --text:#f0efe8;--text2:#a8a8a2;--text3:#6b6b67;--text4:#3d3d3b;
+  --border:rgba(255,255,255,0.06);--border2:rgba(255,255,255,0.10);--border3:rgba(255,255,255,0.18);
+  --accent:#6ee7b7;--accent2:#34d399;--accent-dark:#065f46;
+  --blue:#60a5fa;--blue-bg:rgba(96,165,250,0.1);
+  --red:#f87171;--red-bg:rgba(248,113,113,0.1);
+  --yellow:#fbbf24;--yellow-bg:rgba(251,191,36,0.1);
+  --purple:#a78bfa;--purple-bg:rgba(167,139,250,0.1);
+  --radius-sm:5px;--radius-md:8px;--radius-lg:12px;--radius-xl:16px;
+  --font:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;
+  --shadow:0 1px 3px rgba(0,0,0,0.4),0 8px 24px rgba(0,0,0,0.3);
+  --shadow-lg:0 4px 6px rgba(0,0,0,0.5),0 16px 48px rgba(0,0,0,0.4);
+}
+.light{
+  --bg:#f5f5f3;--bg2:#ffffff;--bg3:#f0efec;--bg4:#e8e7e4;--bg5:#dddcda;
+  --text:#1a1a18;--text2:#6b6b67;--text3:#9b9b97;--text4:#c8c8c4;
+  --border:rgba(0,0,0,0.07);--border2:rgba(0,0,0,0.12);--border3:rgba(0,0,0,0.22);
+  --accent:#059669;--accent2:#047857;
+  --blue:#2563eb;--blue-bg:rgba(37,99,235,0.08);
+  --red:#dc2626;--red-bg:rgba(220,38,38,0.08);
+  --yellow:#d97706;--yellow-bg:rgba(217,119,6,0.08);
+  --purple:#7c3aed;--purple-bg:rgba(124,58,237,0.08);
+  --shadow:0 1px 3px rgba(0,0,0,0.1),0 8px 24px rgba(0,0,0,0.08);
+  --shadow-lg:0 4px 6px rgba(0,0,0,0.12),0 16px 48px rgba(0,0,0,0.1);
+}
+.light .btn-accent{color:#fff}
+.light input[type=text],.light input[type=number],.light select{background:var(--bg2)}
+.light .stat-card,.light .card,.light .modal{background:var(--bg2)}
+.light .r-metric,.light .dropzone{background:var(--bg3)}
+.light .conn-badge,.light .theme-btn{background:var(--bg3)}
+.theme-btn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:8px 10px;border-radius:var(--radius-md);background:var(--bg4);border:0.5px solid var(--border2);cursor:pointer;font-family:var(--font);color:var(--text2);font-size:12px;transition:all .12s;margin-bottom:6px}
+.theme-btn:hover{background:var(--bg5)}
+.toggle-track{width:32px;height:18px;background:var(--bg5);border-radius:20px;position:relative;transition:background .2s;flex-shrink:0;border:0.5px solid var(--border2)}
+.light .toggle-track{background:var(--accent)}
+.toggle-thumb{width:12px;height:12px;background:#fff;border-radius:50%;position:absolute;top:2px;left:2px;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,0.3)}
+.light .toggle-thumb{transform:translateX(14px)}
+html,body{height:100%;background:var(--bg);font-family:var(--font);color:var(--text)}
+body{display:flex;overflow:hidden}
+
+/* SIDEBAR */
+.sidebar{width:220px;flex-shrink:0;background:var(--bg2);border-right:0.5px solid var(--border2);display:flex;flex-direction:column;padding:0;z-index:10}
+.sidebar-logo{padding:20px 18px 16px;border-bottom:0.5px solid var(--border)}
+.logo-mark{display:flex;align-items:center;gap:10px}
+.logo-icon{width:32px;height:32px;background:linear-gradient(135deg,var(--accent),var(--blue));border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;color:#000;font-weight:700;flex-shrink:0}
+.logo-text{font-size:15px;font-weight:600;color:var(--text)}
+.logo-sub{font-size:10px;color:var(--text3);margin-top:1px;letter-spacing:.05em}
+.sidebar-nav{flex:1;padding:12px 8px;overflow-y:auto}
+.nav-section{font-size:10px;font-weight:600;color:var(--text4);letter-spacing:.08em;text-transform:uppercase;padding:8px 10px 4px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--radius-md);cursor:pointer;color:var(--text2);font-size:13px;font-weight:400;transition:all .12s;margin-bottom:1px;border:none;background:transparent;width:100%;text-align:left;font-family:var(--font)}
+.nav-item i{font-size:16px;flex-shrink:0}
+.nav-item:hover{background:var(--bg3);color:var(--text)}
+.nav-item.active{background:rgba(110,231,183,0.1);color:var(--accent);font-weight:500}
+.nav-item.active i{color:var(--accent)}
+.sidebar-footer{padding:12px 8px;border-top:0.5px solid var(--border)}
+.conn-badge{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:var(--radius-md);background:var(--bg3);font-size:12px;color:var(--text2)}
+.conn-dot{width:7px;height:7px;border-radius:50%;background:var(--text4);flex-shrink:0;transition:background .3s}
+.conn-dot.ok{background:var(--accent)}
+.conn-dot.err{background:var(--red)}
+
+/* MAIN */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{height:52px;border-bottom:0.5px solid var(--border);display:flex;align-items:center;padding:0 24px;gap:16px;background:var(--bg2);flex-shrink:0}
+.page-title{font-size:14px;font-weight:500;color:var(--text)}
+.page-sub{font-size:12px;color:var(--text3);margin-left:auto}
+.topbar-actions{display:flex;gap:8px;margin-left:auto}
+.content{flex:1;overflow-y:auto;padding:24px}
+
+/* CARDS */
+.card{background:var(--bg2);border:0.5px solid var(--border2);border-radius:var(--radius-lg);padding:20px}
+.card-title{font-size:12px;font-weight:600;color:var(--text3);letter-spacing:.07em;text-transform:uppercase;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.card-title i{font-size:14px}
+
+/* GRID */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.grid4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:16px}
+.col-span2{grid-column:span 2}
+
+/* STAT CARDS */
+.stat-card{background:var(--bg2);border:0.5px solid var(--border2);border-radius:var(--radius-lg);padding:18px 20px;position:relative;overflow:hidden}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--c,var(--accent))}
+.stat-label{font-size:11px;color:var(--text3);margin-bottom:8px;font-weight:500;letter-spacing:.04em;text-transform:uppercase}
+.stat-val{font-size:26px;font-weight:600;color:var(--text);line-height:1}
+.stat-sub{font-size:12px;color:var(--text3);margin-top:6px}
+.stat-icon{position:absolute;top:16px;right:16px;width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;background:var(--ic,rgba(110,231,183,0.1));color:var(--c,var(--accent))}
+
+/* FORM */
+.field{margin-bottom:0}
+.field-label{font-size:12px;color:var(--text2);margin-bottom:6px;display:block;font-weight:500}
+.field-label .req{color:var(--red);margin-left:2px}
+input[type=text],input[type=number],select{width:100%;padding:9px 12px;font-size:13px;border:0.5px solid var(--border2);border-radius:var(--radius-md);background:var(--bg3);color:var(--text);font-family:var(--font);transition:border-color .12s,box-shadow .12s;-webkit-appearance:none}
+input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(110,231,183,0.1)}
+input::placeholder{color:var(--text4)}
+select option{background:var(--bg3)}
+.divider{height:0.5px;background:var(--border);margin:18px 0}
+
+/* BUTTONS */
+.btn{padding:8px 16px;font-size:13px;font-weight:500;border-radius:var(--radius-md);cursor:pointer;border:0.5px solid var(--border2);background:var(--bg3);color:var(--text);display:inline-flex;align-items:center;gap:7px;font-family:var(--font);transition:all .1s;white-space:nowrap}
+.btn i{font-size:15px}
+.btn:hover{background:var(--bg4);border-color:var(--border3)}
+.btn:active{opacity:.8}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn-accent{background:var(--accent);color:#000;border-color:transparent;font-weight:600}
+.btn-accent:hover{background:var(--accent2);background:var(--accent)}
+.btn-ghost{border-color:transparent;color:var(--text2);background:transparent}
+.btn-ghost:hover{background:var(--bg3);color:var(--text)}
+.btn-danger{color:var(--red);border-color:rgba(248,113,113,0.2)}
+.btn-danger:hover{background:var(--red-bg)}
+.btn-sm{padding:6px 12px;font-size:12px}
+.btn-xs{padding:4px 8px;font-size:11px}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+
+/* TOAST */
+.toast{font-size:13px;padding:10px 14px;border-radius:var(--radius-md);margin-top:12px;display:flex;align-items:center;gap:9px;border:0.5px solid;animation:fadein .2s}
+@keyframes fadein{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.toast i{font-size:15px;flex-shrink:0}
+.toast-ok{background:rgba(110,231,183,0.1);color:var(--accent);border-color:rgba(110,231,183,0.2)}
+.toast-err{background:var(--red-bg);color:var(--red);border-color:rgba(248,113,113,0.2)}
+.toast-info{background:var(--blue-bg);color:var(--blue);border-color:rgba(96,165,250,0.2)}
+
+/* TABLE */
+.tbl-wrap{overflow-x:auto;margin-top:0}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{padding:10px 12px;font-size:11px;font-weight:600;color:var(--text3);border-bottom:0.5px solid var(--border2);text-align:left;white-space:nowrap;letter-spacing:.05em;text-transform:uppercase;background:var(--bg2)}
+td{padding:10px 12px;border-bottom:0.5px solid var(--border);color:var(--text);white-space:nowrap}
+tr:last-child td{border-bottom:none}
+tbody tr:hover td{background:var(--bg3)}
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600}
+.badge-green{background:rgba(110,231,183,0.1);color:var(--accent)}
+.badge-blue{background:var(--blue-bg);color:var(--blue)}
+.badge-yellow{background:var(--yellow-bg);color:var(--yellow)}
+.badge-red{background:var(--red-bg);color:var(--red)}
+.badge-purple{background:var(--purple-bg);color:var(--purple)}
+
+/* SEARCH */
+.search-wrap{position:relative}
+.search-wrap i{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text3);font-size:15px;pointer-events:none}
+.search-wrap input{padding-left:34px}
+
+/* RESULT */
+.result-metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+.r-metric{background:var(--bg3);border:0.5px solid var(--border2);border-radius:var(--radius-md);padding:14px;text-align:center}
+.r-metric-icon{font-size:18px;color:var(--text3);margin-bottom:6px}
+.r-metric-val{font-size:18px;font-weight:600;color:var(--text)}
+.r-metric-lbl{font-size:11px;color:var(--text3);margin-top:3px}
+.chip{padding:5px 12px;border-radius:20px;font-size:12px;font-weight:500;cursor:pointer;border:0.5px solid var(--border2);background:var(--bg3);color:var(--text2);transition:all .1s;font-family:var(--font)}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
+
+/* SPINNER */
+.spinner{width:15px;height:15px;border:2px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text2);padding:14px 0}
+
+/* PANE */
+.pane{display:none}.pane.active{display:block}
+
+/* DRAG DROP */
+.dropzone{border:1.5px dashed var(--border2);border-radius:var(--radius-lg);padding:32px;text-align:center;cursor:pointer;transition:all .15s;background:var(--bg3)}
+.dropzone:hover,.dropzone.drag{border-color:var(--accent);background:rgba(110,231,183,0.05)}
+.dropzone i{font-size:32px;color:var(--text3);display:block;margin-bottom:10px}
+.dropzone p{font-size:14px;color:var(--text2)}
+.dropzone small{font-size:12px;color:var(--text3);margin-top:4px;display:block}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:100;display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px)}
+.modal{background:var(--bg2);border:0.5px solid var(--border2);border-radius:var(--radius-xl);padding:24px;width:100%;max-width:480px;box-shadow:var(--shadow-lg)}
+.modal-title{font-size:15px;font-weight:600;margin-bottom:4px}
+.modal-sub{font-size:13px;color:var(--text2);margin-bottom:20px}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
+
+/* HISTORY */
+.history-item{display:flex;gap:12px;padding:12px 0;border-bottom:0.5px solid var(--border)}
+.history-item:last-child{border-bottom:none}
+.history-dot{width:8px;height:8px;border-radius:50%;margin-top:5px;flex-shrink:0}
+.history-body{flex:1}
+.history-time{font-size:11px;color:var(--text3);margin-top:3px}
+
+/* CHART */
+.chart-wrap{position:relative;height:200px}
+
+/* EMPTY */
+.empty-state{text-align:center;padding:48px 20px}
+.empty-state i{font-size:40px;color:var(--text4);display:block;margin-bottom:12px}
+.empty-state p{font-size:14px;color:var(--text2)}
+.empty-state small{font-size:12px;color:var(--text3);margin-top:4px;display:block}
+
+@media(max-width:768px){
+  .sidebar{display:none}
+  .grid4{grid-template-columns:1fr 1fr}
+  .grid3{grid-template-columns:1fr}
+  .result-metrics{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-mark">
+      <div class="logo-icon">D</div>
+      <div>
+        <div class="logo-text">DimPro</div>
+        <div class="logo-sub">GESTÃO DE DIMENSÕES</div>
+      </div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section">Principal</div>
+    <button class="nav-item active" onclick="go('dashboard',this)"><i class="ti ti-layout-dashboard"></i>Dashboard</button>
+    <button class="nav-item" onclick="go('consulta',this)"><i class="ti ti-search"></i>Consulta</button>
+    <div class="nav-section">Cadastro</div>
+    <button class="nav-item" onclick="go('cadastro',this)"><i class="ti ti-circle-plus"></i>Novo Produto</button>
+    <button class="nav-item" onclick="go('produtos',this);renderList()"><i class="ti ti-table"></i>Todos os Produtos</button>
+    <div class="nav-section">Ferramentas</div>
+    <button class="nav-item" onclick="go('importar',this)"><i class="ti ti-file-upload"></i>Importar Planilha</button>
+    <button class="nav-item" onclick="go('historico',this);renderHistory()"><i class="ti ti-history"></i>Histórico</button>
+  </nav>
+  <div class="sidebar-footer">
+    <button class="theme-btn" onclick="toggleTheme()" id="theme-btn-el">
+      <span id="theme-label"><i class="ti ti-sun" style="font-size:14px;vertical-align:-2px;margin-right:4px"></i>Modo Claro</span>
+      <div class="toggle-track"><div class="toggle-thumb"></div></div>
+    </button>
+    <div class="conn-badge">
+      <div class="conn-dot" id="conn-dot"></div>
+      <span id="conn-label" style="font-size:12px">Conectando…</span>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <span class="page-title" id="page-title">Dashboard</span>
+    <div class="topbar-actions" id="topbar-actions">
+      <button class="btn btn-sm btn-ghost" onclick="exportCSV()"><i class="ti ti-download"></i>Exportar CSV</button>
+      <button class="btn btn-sm btn-accent" onclick="go('cadastro',document.querySelector('.nav-item:nth-child(5)'))"><i class="ti ti-plus"></i>Novo Produto</button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- DASHBOARD -->
+    <div id="pane-dashboard" class="pane active">
+      <div class="grid4" style="margin-bottom:20px">
+        <div class="stat-card" style="--c:var(--accent);--ic:rgba(110,231,183,0.1)">
+          <div class="stat-icon"><i class="ti ti-package"></i></div>
+          <div class="stat-label">Total de Registros</div>
+          <div class="stat-val" id="dash-total">—</div>
+          <div class="stat-sub">produtos cadastrados</div>
+        </div>
+        <div class="stat-card" style="--c:var(--blue);--ic:var(--blue-bg)">
+          <div class="stat-icon"><i class="ti ti-barcode"></i></div>
+          <div class="stat-label">Códigos Únicos</div>
+          <div class="stat-val" id="dash-codes">—</div>
+          <div class="stat-sub">produtos distintos</div>
+        </div>
+        <div class="stat-card" style="--c:var(--yellow);--ic:var(--yellow-bg)">
+          <div class="stat-icon"><i class="ti ti-weight"></i></div>
+          <div class="stat-label">Peso Médio</div>
+          <div class="stat-val" id="dash-peso">—</div>
+          <div class="stat-sub">kg por registro</div>
+        </div>
+        <div class="stat-card" style="--c:var(--purple);--ic:var(--purple-bg)">
+          <div class="stat-icon"><i class="ti ti-history"></i></div>
+          <div class="stat-label">Alterações</div>
+          <div class="stat-val" id="dash-hist">—</div>
+          <div class="stat-sub">no histórico</div>
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <div class="card-title"><i class="ti ti-chart-bar"></i>Produtos por Código (Top 8)</div>
+          <div class="chart-wrap"><canvas id="chart-codes"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-title"><i class="ti ti-chart-pie"></i>Distribuição por Tamanho</div>
+          <div class="chart-wrap"><canvas id="chart-sizes"></canvas></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <div class="card-title"><i class="ti ti-clock"></i>Últimas Alterações</div>
+        <div id="dash-recent"></div>
+      </div>
+    </div>
+
+    <!-- CONSULTA -->
+    <div id="pane-consulta" class="pane">
+      <div class="card">
+        <div class="card-title"><i class="ti ti-search"></i>Buscar Produto</div>
+        <div class="grid3">
+          <div class="field">
+            <label class="field-label">Código <span class="req">*</span></label>
+            <input type="text" id="q-code" placeholder="Ex: A01" oninput="this.value=this.value.toUpperCase()" onkeydown="if(event.key==='Enter')buscar()">
+          </div>
+          <div class="field">
+            <label class="field-label">Tamanho</label>
+            <input type="text" id="q-size" placeholder="Ex: GG" oninput="this.value=this.value.toUpperCase()" onkeydown="if(event.key==='Enter')buscar()">
+          </div>
+          <div class="field">
+            <label class="field-label">Quantidade <span class="req">*</span></label>
+            <input type="number" id="q-qty" min="1" value="1" onkeydown="if(event.key==='Enter')buscar()">
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-accent" onclick="buscar()"><i class="ti ti-search"></i>Consultar</button>
+          <button class="btn btn-ghost" onclick="clearConsulta()"><i class="ti ti-x"></i>Limpar</button>
+        </div>
+      </div>
+      <div id="result-area" style="margin-top:16px"></div>
+    </div>
+
+    <!-- CADASTRO -->
+    <div id="pane-cadastro" class="pane">
+      <div class="card">
+        <div class="card-title"><i class="ti ti-forms"></i>Identificação do Produto</div>
+        <div class="grid3">
+          <div class="field"><label class="field-label">Código <span class="req">*</span></label><input type="text" id="c-code" placeholder="Ex: A01" oninput="this.value=this.value.toUpperCase()"></div>
+          <div class="field"><label class="field-label">Tamanho</label><input type="text" id="c-size" placeholder="Ex: GG"></div>
+          <div class="field"><label class="field-label">Quantidade <span class="req">*</span></label><input type="number" id="c-qty" min="1" placeholder="Ex: 1"></div>
+        </div>
+        <div class="divider"></div>
+        <div class="card-title"><i class="ti ti-ruler-2"></i>Dimensões da Embalagem</div>
+        <div class="grid3">
+          <div class="field"><label class="field-label">Comprimento</label><input type="text" id="c-comp" placeholder="Ex: 22 cm"></div>
+          <div class="field"><label class="field-label">Largura</label><input type="text" id="c-larg" placeholder="Ex: 5 cm"></div>
+          <div class="field"><label class="field-label">Altura</label><input type="text" id="c-alt" placeholder="Ex: 22 cm"></div>
+        </div>
+        <div class="divider"></div>
+        <div class="card-title"><i class="ti ti-weight"></i>Peso</div>
+        <div class="grid3">
+          <div class="field"><label class="field-label">Peso (kg) <span class="req">*</span></label><input type="number" id="c-peso" step="0.001" placeholder="Ex: 0.350"></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-accent" id="btn-salvar" onclick="salvar()"><i class="ti ti-device-floppy"></i>Salvar Produto</button>
+          <button class="btn btn-ghost" onclick="limpar()"><i class="ti ti-refresh"></i>Limpar</button>
+        </div>
+        <div id="c-msg"></div>
+      </div>
+    </div>
+
+    <!-- PRODUTOS -->
+    <div id="pane-produtos" class="pane">
+      <div class="card" style="padding:0;overflow:hidden">
+        <div style="padding:16px 20px;border-bottom:0.5px solid var(--border);display:flex;align-items:center;gap:12px">
+          <div class="search-wrap" style="flex:1">
+            <i class="ti ti-search"></i>
+            <input type="text" id="f-input" placeholder="Filtrar por código ou tamanho…" oninput="renderList()">
+          </div>
+          <span class="badge badge-blue" id="f-count" style="white-space:nowrap"></span>
+          <button class="btn btn-sm btn-ghost" onclick="exportCSV()"><i class="ti ti-download"></i>CSV</button>
+          <button class="btn btn-sm btn-ghost" onclick="exportXLSX()"><i class="ti ti-file-spreadsheet"></i>Excel</button>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr>
+              <th style="width:80px">Código</th>
+              <th style="width:72px">Tamanho</th>
+              <th style="width:60px">Qtd</th>
+              <th style="width:108px">Comprimento</th>
+              <th style="width:90px">Largura</th>
+              <th style="width:84px">Altura</th>
+              <th style="width:90px">Peso (kg)</th>
+              <th style="width:90px">Ações</th>
+            </tr></thead>
+            <tbody id="list-body"></tbody>
+          </table>
+        </div>
+        <div id="list-empty" style="display:none" class="empty-state">
+          <i class="ti ti-package-off"></i><p>Nenhum produto encontrado</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- IMPORTAR -->
+    <div id="pane-importar" class="pane">
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-title"><i class="ti ti-file-upload"></i>Importar Planilha Excel / CSV</div>
+        <div class="dropzone" id="dropzone" onclick="document.getElementById('file-input').click()" ondragover="e=event;e.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="handleDrop(event)">
+          <i class="ti ti-table-import"></i>
+          <p>Clique ou arraste o arquivo aqui</p>
+          <small>Suporta .xlsx, .xls e .csv — colunas esperadas: code, size, qty, comp, larg, alt, peso</small>
+        </div>
+        <input type="file" id="file-input" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleFile(this.files[0])">
+        <div id="import-msg"></div>
+      </div>
+      <div id="import-preview" style="display:none" class="card" style="padding:0;overflow:hidden">
+        <div class="card-title" style="padding:16px 20px;border-bottom:0.5px solid var(--border);margin-bottom:0"><i class="ti ti-eye"></i>Pré-visualização <span id="preview-count" class="badge badge-blue" style="margin-left:8px"></span></div>
+        <div class="tbl-wrap" style="max-height:300px;overflow-y:auto">
+          <table><thead><tr><th>Código</th><th>Tamanho</th><th>Qtd</th><th>Comprimento</th><th>Largura</th><th>Altura</th><th>Peso</th><th>Status</th></tr></thead>
+          <tbody id="preview-body"></tbody></table>
+        </div>
+        <div style="padding:16px 20px;border-top:0.5px solid var(--border);display:flex;gap:8px">
+          <button class="btn btn-accent" onclick="importarConfirm()"><i class="ti ti-upload"></i>Importar Todos</button>
+          <button class="btn btn-ghost" onclick="cancelImport()"><i class="ti ti-x"></i>Cancelar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- HISTORICO -->
+    <div id="pane-historico" class="pane">
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+          <div class="card-title" style="margin-bottom:0"><i class="ti ti-history"></i>Histórico de Alterações</div>
+          <button class="btn btn-sm btn-danger" onclick="clearHistory()"><i class="ti ti-trash"></i>Limpar</button>
+        </div>
+        <div id="hist-list"></div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<!-- MODAL EDITAR -->
+<div class="modal-overlay" id="edit-modal" style="display:none">
+  <div class="modal">
+    <div class="modal-title">Editar Produto</div>
+    <div class="modal-sub" id="edit-modal-sub"></div>
+    <div class="grid3" style="gap:12px">
+      <div class="field"><label class="field-label">Comprimento</label><input type="text" id="e-comp" placeholder="22 cm"></div>
+      <div class="field"><label class="field-label">Largura</label><input type="text" id="e-larg" placeholder="5 cm"></div>
+      <div class="field"><label class="field-label">Altura</label><input type="text" id="e-alt" placeholder="22 cm"></div>
+    </div>
+    <div style="margin-top:12px">
+      <div class="field"><label class="field-label">Peso (kg)</label><input type="number" id="e-peso" step="0.001" placeholder="0.350"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-accent" onclick="saveEdit()"><i class="ti ti-check"></i>Salvar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── CONFIG ────────────────────────────────────────────────────
+const SUPA_URL = 'https://cqfpunioxweepgavngih.supabase.co';
+const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNxZnB1bmlveHdlZXBnYXZuZ2loIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDg3OTgwMzMsImV4cCI6MjA2NDM3NDAzM30.sb_publishable_UiXf4o4s8qCE7lScqfXoZw_svrW0JI9uqHgTjMJdOIg';
+const TABLE = 'Produtos';
+const H = {'Content-Type':'application/json','apikey':SUPA_KEY,'Authorization':'Bearer '+SUPA_KEY};
+
+let db = [];
+let importData = [];
+let editTarget = null;
+let charts = {};
+
+// ── API ───────────────────────────────────────────────────────
+async function api(path, opts={}){
+  const r = await fetch(SUPA_URL+'/rest/v1/'+path,{headers:H,...opts});
+  if(!r.ok){const e=await r.text();throw new Error(e);}
+  return r.status===204?null:r.json();
+}
+
+async function loadAll(){
+  try{
+    db = await api(TABLE+'?select=*&order=code.asc,qty.asc');
+    setConn(true);
+    return db;
+  }catch(e){setConn(false);throw e;}
+}
+
+function setConn(ok){
+  document.getElementById('conn-dot').className='conn-dot '+(ok?'ok':'err');
+  document.getElementById('conn-label').textContent=ok?'Conectado':'Sem conexão';
+}
+
+// ── HISTORY ───────────────────────────────────────────────────
+function getHistory(){try{return JSON.parse(localStorage.getItem('dimpro_hist')||'[]');}catch{return[];}}
+function addHistory(action,desc){
+  const h=getHistory();
+  h.unshift({action,desc,time:new Date().toISOString()});
+  if(h.length>100)h.pop();
+  localStorage.setItem('dimpro_hist',JSON.stringify(h));
+}
+function clearHistory(){if(confirm('Limpar todo o histórico?')){localStorage.removeItem('dimpro_hist');renderHistory();updateDash();}}
+
+// ── NAV ───────────────────────────────────────────────────────
+const pageTitles={dashboard:'Dashboard',consulta:'Consulta Rápida',cadastro:'Novo Produto',produtos:'Todos os Produtos',importar:'Importar Planilha',historico:'Histórico de Alterações'};
+function go(id,btn){
+  document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+  document.querySelectorAll('.pane').forEach(p=>p.classList.remove('active'));
+  document.getElementById('pane-'+id).classList.add('active');
+  document.getElementById('page-title').textContent=pageTitles[id]||id;
+  if(id==='dashboard')updateDash();
+}
+
+// ── DASHBOARD ─────────────────────────────────────────────────
+async function updateDash(){
+  try{await loadAll();}catch{}
+  document.getElementById('dash-total').textContent=db.length;
+  document.getElementById('dash-codes').textContent=new Set(db.map(p=>p.code)).size;
+  const avgPeso=db.length?db.reduce((s,p)=>s+(parseFloat(p.peso)||0),0)/db.length:0;
+  document.getElementById('dash-peso').textContent=avgPeso.toFixed(3);
+  const hist=getHistory();
+  document.getElementById('dash-hist').textContent=hist.length;
+
+  // recent
+  const rec=document.getElementById('dash-recent');
+  if(!hist.length){rec.innerHTML='<div class="empty-state" style="padding:24px"><i class="ti ti-history" style="font-size:24px"></i><p>Sem alterações ainda</p></div>';return;}
+  rec.innerHTML=hist.slice(0,5).map(h=>`<div class="history-item">
+    <div class="history-dot" style="background:${h.action==='delete'?'var(--red)':h.action==='create'?'var(--accent)':'var(--blue)'}"></div>
+    <div class="history-body">
+      <span style="font-size:13px;color:var(--text)">${h.desc}</span>
+      <div class="history-time">${fmtTime(h.time)}</div>
+    </div>
+  </div>`).join('');
+
+  // charts
+  renderCharts();
+}
+
+function renderCharts(){
+  // codes chart
+  const codeMap={};
+  db.forEach(p=>{codeMap[p.code]=(codeMap[p.code]||0)+1;});
+  const sorted=Object.entries(codeMap).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  const ctx1=document.getElementById('chart-codes');
+  if(charts.codes)charts.codes.destroy();
+  charts.codes=new Chart(ctx1,{
+    type:'bar',
+    data:{labels:sorted.map(e=>e[0]),datasets:[{data:sorted.map(e=>e[1]),backgroundColor:'rgba(110,231,183,0.6)',borderColor:'rgba(110,231,183,1)',borderWidth:1,borderRadius:4}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#6b6b67',font:{size:11}},grid:{color:'rgba(255,255,255,0.04)'}},y:{ticks:{color:'#6b6b67',font:{size:11},stepSize:1},grid:{color:'rgba(255,255,255,0.04)'}}}}
+  });
+
+  // sizes chart
+  const sizeMap={};
+  db.forEach(p=>{const s=p.size||'N/A';sizeMap[s]=(sizeMap[s]||0)+1;});
+  const sizes=Object.entries(sizeMap);
+  const ctx2=document.getElementById('chart-sizes');
+  if(charts.sizes)charts.sizes.destroy();
+  const colors=['rgba(110,231,183,0.8)','rgba(96,165,250,0.8)','rgba(167,139,250,0.8)','rgba(251,191,36,0.8)','rgba(248,113,113,0.8)'];
+  charts.sizes=new Chart(ctx2,{
+    type:'doughnut',
+    data:{labels:sizes.map(e=>e[0]),datasets:[{data:sizes.map(e=>e[1]),backgroundColor:colors,borderColor:'rgba(0,0,0,0.3)',borderWidth:1}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#a8a8a2',font:{size:11},boxWidth:12}}}}
+  });
+}
+
+// ── CONSULTA ──────────────────────────────────────────────────
+async function buscar(){
+  const code=document.getElementById('q-code').value.trim().toUpperCase();
+  const size=document.getElementById('q-size').value.trim().toUpperCase();
+  const qty=parseInt(document.getElementById('q-qty').value)||1;
+  const area=document.getElementById('result-area');
+  if(!code){area.innerHTML=err('Informe o código do produto.');return;}
+  area.innerHTML=`<div class="loading-row"><div class="spinner"></div>Buscando…</div>`;
+  try{await loadAll();}catch(e){area.innerHTML=err('Erro de conexão.');return;}
+  let group=db.filter(p=>p.code.toUpperCase()===code);
+  if(size)group=group.filter(p=>(p.size||'').toUpperCase()===size);
+  group=group.sort((a,b)=>a.qty-b.qty);
+  if(!group.length){
+    const fb=db.filter(p=>p.code.toUpperCase()===code);
+    if(size&&fb.length){
+      const av=[...new Set(fb.map(p=>p.size).filter(Boolean))].join(', ');
+      area.innerHTML=err(`Tamanho <strong>${size}</strong> não encontrado para <strong>${code}</strong>. Disponíveis: ${av}`);
+    }else{area.innerHTML=err(`Produto <strong>${code}</strong> não encontrado no cadastro.`);}
+    return;
+  }
+  const exact=group.find(p=>p.qty===qty);
+  const hit=exact||group.reduce((a,b)=>Math.abs(b.qty-qty)<Math.abs(a.qty-qty)?b:a);
+  const isExact=!!exact;
+  const chips=group.map(p=>`<button class="chip" onclick="selQty(${p.qty})">${p.qty} un</button>`).join('');
+  area.innerHTML=`<div class="card">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:${isExact?'0':'8px'}">
+      <span style="font-size:19px;font-weight:600">${hit.code}</span>
+      ${hit.size?`<span class="badge badge-blue">${hit.size}</span>`:''}
+      <span class="badge ${isExact?'badge-green':'badge-yellow'}">${isExact?'✓ Exato':'≈ Aprox. '+hit.qty+' un'}</span>
+    </div>
+    ${!isExact?`<p style="font-size:12px;color:var(--text2);margin-bottom:12px">Quantidade <strong>${qty}</strong> não cadastrada. Exibindo mais próximo.</p>`:''}
+    <div class="result-metrics">
+      <div class="r-metric"><div class="r-metric-icon"><i class="ti ti-arrows-horizontal"></i></div><div class="r-metric-val">${hit.comp||'—'}</div><div class="r-metric-lbl">Comprimento</div></div>
+      <div class="r-metric"><div class="r-metric-icon"><i class="ti ti-arrows-vertical"></i></div><div class="r-metric-val">${hit.larg||'—'}</div><div class="r-metric-lbl">Largura</div></div>
+      <div class="r-metric"><div class="r-metric-icon"><i class="ti ti-arrow-autofit-height"></i></div><div class="r-metric-val">${hit.alt||'—'}</div><div class="r-metric-lbl">Altura</div></div>
+      <div class="r-metric"><div class="r-metric-icon"><i class="ti ti-weight"></i></div><div class="r-metric-val">${typeof hit.peso==='number'?hit.peso.toFixed(3):hit.peso}</div><div class="r-metric-lbl">Peso (kg)</div></div>
+    </div>
+    <div style="margin-top:16px">
+      <div style="font-size:12px;color:var(--text3);margin-bottom:8px">Quantidades disponíveis para <strong style="color:var(--text2)">${code}${size?' ('+size+')':''}</strong></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">${chips}</div>
+    </div>
+  </div>`;
+}
+function selQty(q){document.getElementById('q-qty').value=q;buscar();}
+function clearConsulta(){['q-code','q-size'].forEach(id=>document.getElementById(id).value='');document.getElementById('q-qty').value=1;document.getElementById('result-area').innerHTML='';}
+
+// ── CADASTRO ──────────────────────────────────────────────────
+async function salvar(){
+  const code=document.getElementById('c-code').value.trim().toUpperCase();
+  const size=document.getElementById('c-size').value.trim().toUpperCase();
+  const qty=parseInt(document.getElementById('c-qty').value)||0;
+  const peso=parseFloat(document.getElementById('c-peso').value)||0;
+  const comp=document.getElementById('c-comp').value.trim();
+  const larg=document.getElementById('c-larg').value.trim();
+  const alt=document.getElementById('c-alt').value.trim();
+  const msg=document.getElementById('c-msg');
+  const btn=document.getElementById('btn-salvar');
+  if(!code||!qty||!peso){msg.innerHTML=err('Preencha código, quantidade e peso.');return;}
+  btn.disabled=true;btn.innerHTML='<div class="spinner"></div>Salvando…';msg.innerHTML='';
+  try{
+    await loadAll();
+    const existe=db.find(p=>p.code===code&&p.qty===qty&&(p.size||'').toUpperCase()===(size||'').toUpperCase());
+    const item={code,size,qty,comp,larg,alt,peso};
+    if(existe){
+      let path=`${TABLE}?code=eq.${encodeURIComponent(code)}&qty=eq.${qty}`;
+      if(size)path+=`&size=eq.${encodeURIComponent(size)}`;
+      await api(path,{method:'PATCH',body:JSON.stringify(item)});
+      addHistory('update',`Atualizou ${code} ${size} × ${qty}`);
+      msg.innerHTML=ok('Produto atualizado com sucesso.');
+    }else{
+      await api(TABLE,{method:'POST',body:JSON.stringify(item)});
+      addHistory('create',`Cadastrou ${code} ${size} × ${qty} — ${peso}kg`);
+      msg.innerHTML=ok('Produto cadastrado com sucesso.');
+    }
+    await loadAll();limpar();
+  }catch(e){msg.innerHTML=err('Erro: '+e.message);}
+  btn.disabled=false;btn.innerHTML='<i class="ti ti-device-floppy"></i>Salvar Produto';
+  setTimeout(()=>{msg.innerHTML='';},4000);
+}
+function limpar(){['c-code','c-size','c-qty','c-peso','c-comp','c-larg','c-alt'].forEach(id=>document.getElementById(id).value='');}
+
+// ── LISTA ─────────────────────────────────────────────────────
+async function renderList(){
+  const f=(document.getElementById('f-input')||{value:''}).value.toUpperCase();
+  const body=document.getElementById('list-body');
+  const empty=document.getElementById('list-empty');
+  body.innerHTML=`<tr><td colspan="8"><div class="loading-row" style="padding:12px"><div class="spinner"></div>Carregando…</div></td></tr>`;
+  try{await loadAll();}catch(e){body.innerHTML=`<tr><td colspan="8" style="color:var(--red);padding:12px;font-size:13px">Erro ao carregar.</td></tr>`;return;}
+  const rows=db.filter(p=>!f||p.code.toUpperCase().includes(f)||(p.size||'').toUpperCase().includes(f));
+  document.getElementById('f-count').textContent=rows.length+' registro'+(rows.length!==1?'s':'');
+  if(!rows.length){body.innerHTML='';empty.style.display='block';return;}
+  empty.style.display='none';
+  body.innerHTML=rows.map(p=>`<tr>
+    <td><strong>${p.code}</strong></td>
+    <td>${p.size?`<span class="badge badge-blue">${p.size}</span>`:'—'}</td>
+    <td>${p.qty}</td>
+    <td>${p.comp||'—'}</td><td>${p.larg||'—'}</td><td>${p.alt||'—'}</td>
+    <td>${typeof p.peso==='number'?p.peso.toFixed(3):p.peso}</td>
+    <td style="display:flex;gap:4px">
+      <button class="btn btn-xs btn-ghost" onclick="openEdit('${p.code}',${p.qty},'${p.size||''}','${p.comp||''}','${p.larg||''}','${p.alt||''}',${p.peso})" title="Editar"><i class="ti ti-pencil"></i></button>
+      <button class="btn btn-xs btn-danger" onclick="del('${p.code}',${p.qty},'${p.size||''}')" title="Excluir"><i class="ti ti-trash"></i></button>
+    </td>
+  </tr>`).join('');
+}
+
+async function del(code,qty,size){
+  if(!confirm(`Excluir ${code} — ${qty} unid.?`))return;
+  try{
+    let path=`${TABLE}?code=eq.${encodeURIComponent(code)}&qty=eq.${qty}`;
+    if(size)path+=`&size=eq.${encodeURIComponent(size)}`;
+    await api(path,{method:'DELETE'});
+    addHistory('delete',`Excluiu ${code} ${size} × ${qty}`);
+    await renderList();
+  }catch(e){alert('Erro: '+e.message);}
+}
+
+// ── EDITAR MODAL ──────────────────────────────────────────────
+function openEdit(code,qty,size,comp,larg,alt,peso){
+  editTarget={code,qty,size};
+  document.getElementById('edit-modal-sub').textContent=`${code} ${size} — ${qty} unid.`;
+  document.getElementById('e-comp').value=comp;
+  document.getElementById('e-larg').value=larg;
+  document.getElementById('e-alt').value=alt;
+  document.getElementById('e-peso').value=peso;
+  document.getElementById('edit-modal').style.display='flex';
+}
+function closeModal(){document.getElementById('edit-modal').style.display='none';editTarget=null;}
+async function saveEdit(){
+  if(!editTarget)return;
+  const comp=document.getElementById('e-comp').value.trim();
+  const larg=document.getElementById('e-larg').value.trim();
+  const alt=document.getElementById('e-alt').value.trim();
+  const peso=parseFloat(document.getElementById('e-peso').value)||0;
+  try{
+    let path=`${TABLE}?code=eq.${encodeURIComponent(editTarget.code)}&qty=eq.${editTarget.qty}`;
+    if(editTarget.size)path+=`&size=eq.${encodeURIComponent(editTarget.size)}`;
+    await api(path,{method:'PATCH',body:JSON.stringify({comp,larg,alt,peso})});
+    addHistory('update',`Editou ${editTarget.code} ${editTarget.size} × ${editTarget.qty}`);
+    closeModal();renderList();
+  }catch(e){alert('Erro: '+e.message);}
+}
+
+// ── EXPORTAR ──────────────────────────────────────────────────
+async function exportCSV(){
+  await loadAll();
+  const rows=[['Código','Tamanho','Quantidade','Comprimento','Largura','Altura','Peso (kg)'],...db.map(p=>[p.code,p.size||'',p.qty,p.comp||'',p.larg||'',p.alt||'',p.peso])];
+  const csv=rows.map(r=>r.map(c=>`"${c}"`).join(',')).join('\n');
+  dlFile(csv,'produtos.csv','text/csv');
+}
+async function exportXLSX(){
+  await loadAll();
+  const ws=XLSX.utils.json_to_sheet(db.map(p=>({Código:p.code,Tamanho:p.size||'',Quantidade:p.qty,Comprimento:p.comp||'',Largura:p.larg||'',Altura:p.alt||'','Peso (kg)':p.peso})));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Produtos');
+  XLSX.writeFile(wb,'produtos.xlsx');
+}
+function dlFile(content,name,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();}
+
+// ── IMPORTAR ──────────────────────────────────────────────────
+function handleDrop(e){e.preventDefault();document.getElementById('dropzone').classList.remove('drag');const f=e.dataTransfer.files[0];if(f)handleFile(f);}
+function handleFile(file){
+  if(!file)return;
+  const msg=document.getElementById('import-msg');
+  msg.innerHTML=`<div class="toast toast-info" style="margin-top:12px"><div class="spinner"></div>Lendo arquivo…</div>`;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const wb=XLSX.read(e.target.result,{type:'binary'});
+      const ws=wb.Sheets[wb.SheetNames[0]];
+      const raw=XLSX.utils.sheet_to_json(ws,{defval:''});
+      // normalise keys
+      importData=raw.map(r=>{
+        const k=o=>Object.keys(r).find(k=>k.toLowerCase().replace(/[^a-z]/g,'')===o)||'';
+        return{
+          code:(r[k('code')]||r[k('codigo')]||'').toString().toUpperCase().trim(),
+          size:(r[k('size')]||r[k('tamanho')]||'').toString().toUpperCase().trim(),
+          qty:parseInt(r[k('qty')]||r[k('quantidade')]||r[k('qtd')])||0,
+          comp:(r[k('comp')]||r[k('comprimento')]||'').toString().trim(),
+          larg:(r[k('larg')]||r[k('largura')]||'').toString().trim(),
+          alt:(r[k('alt')]||r[k('altura')]||'').toString().trim(),
+          peso:parseFloat(r[k('peso')])||0
+        };
+      }).filter(r=>r.code&&r.qty);
+      if(!importData.length){msg.innerHTML=err('Nenhum dado válido encontrado. Verifique as colunas.');return;}
+      msg.innerHTML='';
+      renderPreview();
+    }catch(ex){msg.innerHTML=err('Erro ao ler arquivo: '+ex.message);}
+  };
+  reader.readAsBinaryString(file);
+}
+function renderPreview(){
+  document.getElementById('import-preview').style.display='block';
+  document.getElementById('preview-count').textContent=importData.length+' linhas';
+  document.getElementById('preview-body').innerHTML=importData.map(p=>`<tr>
+    <td><strong>${p.code}</strong></td><td>${p.size||'—'}</td><td>${p.qty}</td>
+    <td>${p.comp||'—'}</td><td>${p.larg||'—'}</td><td>${p.alt||'—'}</td><td>${p.peso}</td>
+    <td><span class="badge badge-green">OK</span></td>
+  </tr>`).join('');
+}
+async function importarConfirm(){
+  if(!importData.length)return;
+  const msg=document.getElementById('import-msg');
+  msg.innerHTML=`<div class="toast toast-info" style="margin-top:12px"><div class="spinner"></div>Importando ${importData.length} registros…</div>`;
+  try{
+    // upsert em lotes de 50
+    for(let i=0;i<importData.length;i+=50){
+      const chunk=importData.slice(i,i+50);
+      await api(`${TABLE}?on_conflict=code,size,qty`,{method:'POST',headers:{...H,'Prefer':'resolution=merge-duplicates'},body:JSON.stringify(chunk)});
+    }
+    addHistory('import',`Importou ${importData.length} registros via planilha`);
+    msg.innerHTML=ok(`${importData.length} registros importados com sucesso!`);
+    document.getElementById('import-preview').style.display='none';
+    importData=[];
+    await loadAll();
+  }catch(e){msg.innerHTML=err('Erro na importação: '+e.message);}
+}
+function cancelImport(){importData=[];document.getElementById('import-preview').style.display='none';document.getElementById('import-msg').innerHTML='';}
+
+// ── HISTORICO ─────────────────────────────────────────────────
+function renderHistory(){
+  const hist=getHistory();
+  const el=document.getElementById('hist-list');
+  if(!hist.length){el.innerHTML='<div class="empty-state"><i class="ti ti-history"></i><p>Nenhuma alteração registrada ainda</p></div>';return;}
+  el.innerHTML=hist.map(h=>`<div class="history-item">
+    <div class="history-dot" style="background:${h.action==='delete'?'var(--red)':h.action==='create'?'var(--accent)':h.action==='import'?'var(--purple)':'var(--blue)'}"></div>
+    <div class="history-body">
+      <span style="font-size:13px;color:var(--text)">${h.desc}</span>
+      <div class="history-time">${fmtTime(h.time)}</div>
+    </div>
+    <span class="badge ${h.action==='delete'?'badge-red':h.action==='create'?'badge-green':h.action==='import'?'badge-purple':'badge-blue'}">${h.action==='delete'?'Excluído':h.action==='create'?'Criado':h.action==='import'?'Importado':'Editado'}</span>
+  </div>`).join('');
+}
+
+// ── HELPERS ───────────────────────────────────────────────────
+const err=m=>`<div class="toast toast-err"><i class="ti ti-alert-circle"></i><span>${m}</span></div>`;
+const ok=m=>`<div class="toast toast-ok"><i class="ti ti-check"></i><span>${m}</span></div>`;
+function fmtTime(iso){
+  const d=new Date(iso),now=new Date(),diff=Math.floor((now-d)/1000);
+  if(diff<60)return 'agora mesmo';
+  if(diff<3600)return Math.floor(diff/60)+' min atrás';
+  if(diff<86400)return Math.floor(diff/3600)+' h atrás';
+  return d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+}
+
+// ── TEMA ──────────────────────────────────────────────────────
+function toggleTheme(){
+  const isLight=document.getElementById('html-root').classList.toggle('light');
+  localStorage.setItem('dimpro_theme',isLight?'light':'dark');
+  updateThemeBtn(isLight);
+  if(charts.codes||charts.sizes)renderCharts();
+}
+function updateThemeBtn(isLight){
+  const el=document.getElementById('theme-label');
+  if(!el)return;
+  el.innerHTML=isLight
+    ?'<i class="ti ti-moon" style="font-size:14px;vertical-align:-2px;margin-right:4px"></i>Modo Escuro'
+    :'<i class="ti ti-sun" style="font-size:14px;vertical-align:-2px;margin-right:4px"></i>Modo Claro';
+}
+function applyTheme(){
+  const saved=localStorage.getItem('dimpro_theme');
+  const isLight=saved==='light';
+  if(isLight)document.getElementById('html-root').classList.add('light');
+  updateThemeBtn(isLight);
+}
+applyTheme();
+
+// ── INIT ──────────────────────────────────────────────────────
+loadAll().then(()=>updateDash()).catch(()=>updateDash());
+</script>
+</body>
+</html>
